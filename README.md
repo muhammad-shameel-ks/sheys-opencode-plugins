@@ -34,11 +34,18 @@ A single-command (`/limits`) usage & quota viewer for OpenCode TUI with zero bac
 
 ### `@shey/opencode-antigravity-agent` ([`plugins/antigravity-agent`](plugins/antigravity-agent))
 
-> **Disabled by default.** Antigravity's Additional Terms §6 was rewritten on 2026-12-01. It now permits *"running the unmodified Antigravity harness through its supported interfaces — such as wrapping it with a third-party UI (for example, via Agent Client Protocol), calling it as a tool or subagent from another harness, using the Antigravity CLI in headless mode"*. It still prohibits using Antigravity credentials directly inside third-party software, and repurposing the harness *"as a raw model proxy for an external agent loop or inference backend"*.
+> **Disabled by default, pending review.** Antigravity's Additional Terms §6 was rewritten on 2026-12-01, and Rody Davis (Staff DevRel for Antigravity, Google DeepMind) summarised the operational rules the same day: *"Some important things to callout are required for using Antigravity in other tools: Should not modify the harness or binary · Only use ACP or headless CLI -p method · Cannot use internal APIs · Cannot use account pooling."* He added: *"I am happy to work with and review any tools that use the supported methods to make sure they are compliant and we can adjust things on our side if there are still false flags."*
 >
-> This plugin is the second shape, and Google named it specifically in [antigravity-cli#1701](https://github.com/google-antigravity/antigravity-cli/issues/1701): *"using agy acp as a model provider underneath OpenCode … by injecting OpenCode's agent system prompt and turning off Antigravity's built-in tools so OpenCode runs the coding loop instead"*. The two places that do it are `src/session.ts:59` (`permissions.deny` for agy's own tools) and `src/prompt.ts:108` (the `<opencode-system>` block telling agy its built-in tools are refused).
+> Against those four rules this plugin measures up:
 >
-> It does **not** touch credentials: no OAuth token is read and no Antigravity endpoint is called, so §6(a) is already satisfied. The compliant form is the one the same clause permits — call `agy` as a tool or subagent and let it keep its own loop, tools and system prompt. Until that rework lands it stays behind `OPENCODE_AGY_ENABLE=1`.
+> | Rule | This plugin |
+> |---|---|
+> | Do not modify the harness or binary | Launches unmodified `agy`, configures it over ACP only |
+> | Only ACP or headless `-p` | ACP sessions; quota via `agy -p /usage` |
+> | No internal APIs | No Antigravity quota endpoint, no userinfo call, no token read |
+> | No account pooling | One local sign-in, nothing shared |
+>
+> What it does configure over ACP — denying agy's built-in tools (`src/session.ts:59`) and supplying a system prompt (`src/prompt.ts:108`) — is a supported ACP session setting, not a change to the harness. An earlier staff answer in [antigravity-cli#1701](https://github.com/google-antigravity/antigravity-cli/issues/1701) treated that shape as over the line, which is why this stays behind `OPENCODE_AGY_ENABLE=1` until the review above says otherwise.
 
 Antigravity Agent: the Google Antigravity CLI (`agy`) as an OpenCode model provider, built the way OpenCode's native Claude Agent provider is. `agy` only supplies the model; OpenCode keeps its own tools, permissions, history, compaction, and subagents.
 
