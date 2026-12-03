@@ -6,6 +6,8 @@ Minimal, zero-bloat plugins for OpenCode V2 (`opencode v2.x`).
 
 ### `@shey/opencode-limits` ([`plugins/limits`](plugins/limits))
 
+> **Compliant.** Quota comes from running `agy -p /usage` in headless mode, which the FAQ names as a permitted use. The plugin reads no credential and calls no Antigravity endpoint itself — `agy` owns its own sign-in — so nothing here needs to change under the 2026-12-01 terms.
+
 A single-command (`/limits`) usage & quota viewer for OpenCode TUI with zero background polling, no sidebars/footers, no post-turn toasts, and zero LLM calls.
 
 **Features:**
@@ -32,7 +34,20 @@ A single-command (`/limits`) usage & quota viewer for OpenCode TUI with zero bac
 
 ### `@shey/opencode-antigravity-agent` ([`plugins/antigravity-agent`](plugins/antigravity-agent))
 
-> **Disabled by default.** Google's Antigravity Additional Terms (§6) and FAQ say using third-party software, including OpenCode, with an Antigravity login, or wrapping `agy` in third-party coding agents, is not supported on consumer plans and can lead to suspension. The plugin does nothing unless `OPENCODE_AGY_ENABLE=1` is set; doing so on a consumer Google account is at your own risk. It will be enabled once Google publishes official guidance that allows this use.
+> **Disabled by default, pending review.** Antigravity's Additional Terms §6 was rewritten on 2026-12-01, and Rody Davis (Staff DevRel for Antigravity, Google DeepMind) summarised the operational rules the same day: *"Some important things to callout are required for using Antigravity in other tools: Should not modify the harness or binary · Only use ACP or headless CLI -p method · Cannot use internal APIs · Cannot use account pooling."* He added: *"I am happy to work with and review any tools that use the supported methods to make sure they are compliant and we can adjust things on our side if there are still false flags."*
+>
+> The binding text goes further than that summary. §6 as published today prohibits (a) using entitlements or credentials (such as OAuth tokens) provided by the Antigravity service directly within third-party software outside the official Antigravity runtime, (b) modifying or bypassing the runtime, or repurposing the harness "to act as a raw model proxy for an external agent loop or inference backend", and (c) sharing, pooling or reselling individual entitlements. It then says that running the unmodified harness through supported interfaces — a third-party UI via agent client protocol, calling it as a tool or subagent from another harness, headless `agy -p`, or supported configuration such as MCP servers and plugins — "is permitted", and that a breach suspends Antigravity access with an appeal path while leaving the broader Google account alone.
+>
+> Against those four rules this plugin measures up:
+>
+> | Rule | This plugin |
+> |---|---|
+> | Do not modify the harness or binary | Launches unmodified `agy` with supported CLI flags only |
+> | Only ACP or headless `-p` | Headless stream-json sessions (`--input-format stream-json`) |
+> | No internal APIs | No Antigravity quota endpoint, no userinfo call, no token read |
+> | No account pooling | One local sign-in, nothing shared |
+>
+> The plugin launches the unmodified `agy` binary in headless stream-json mode (`--input-format stream-json --output-format stream-json`), denies agy's built-in tools through the supported `--settings` JSON (`src/session.ts:59`), and wraps the system prompt into the opening message (`src/prompt.ts:102`) — CLI flags and prompt text, not a harness change, and no credential is read or replayed. The part that stays open is the model-provider shape: OpenCode's agent loop drives and `agy` supplies model turns, which is close to what §6(b) calls a raw model proxy. An earlier staff answer in [antigravity-cli#1701](https://github.com/google-antigravity/antigravity-cli/issues/1701) called that shape over the line before the rewrite, so it stays behind `OPENCODE_AGY_ENABLE=1` until Google's review settles the reading.
 
 Antigravity Agent: the Google Antigravity CLI (`agy`) as an OpenCode model provider, built the way OpenCode's native Claude Agent provider is. `agy` only supplies the model; OpenCode keeps its own tools, permissions, history, compaction, and subagents.
 
