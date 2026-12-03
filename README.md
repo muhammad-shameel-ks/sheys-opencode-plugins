@@ -36,6 +36,8 @@ A single-command (`/limits`) usage & quota viewer for OpenCode TUI with zero bac
 
 > **Disabled by default, pending review.** Antigravity's Additional Terms §6 was rewritten on 2026-12-01, and Rody Davis (Staff DevRel for Antigravity, Google DeepMind) summarised the operational rules the same day: *"Some important things to callout are required for using Antigravity in other tools: Should not modify the harness or binary · Only use ACP or headless CLI -p method · Cannot use internal APIs · Cannot use account pooling."* He added: *"I am happy to work with and review any tools that use the supported methods to make sure they are compliant and we can adjust things on our side if there are still false flags."*
 >
+> The binding text is stricter than that summary, and it was tightened again after it. §6 of the Additional Terms, as published 2026-12-03: *"You must not abuse, harm, interfere with, or disrupt the Service. This includes, but is not limited to, using the Service in connection with products not provided by us. **Using third party software, tools, or services to access the Service (e.g. using OpenClaw with Antigravity OAuth) is a breach of this Agreement.** Such actions may be grounds for suspension or termination of your Antigravity and/or Gemini CLI accounts."* Read plainly, the prohibition it names is third-party access to the Service at all — token proxying being the example. Nothing here reads, stores or replays an `agy` credential, and the model is reached only through ACP or `agy -p`, which is the narrowest available interpretation. It is still an interpretation, which is why the default stays off.
+>
 > Against those four rules this plugin measures up:
 >
 > | Rule | This plugin |
