@@ -6,7 +6,7 @@ Minimal, zero-bloat plugins for OpenCode V2 (`opencode v2.x`).
 
 ### `@shey/opencode-limits` ([`plugins/limits`](plugins/limits))
 
-> **Compliant.** Quota comes from running `agy -p /usage` in headless mode, which §6 permits by name. No credential is read and no Antigravity endpoint is called, so nothing here needs to change under the 2026-12-01 terms.
+> **Compliant.** Quota comes from running `agy -p /usage` in headless mode, which the FAQ names as a permitted use. The plugin reads no credential and calls no Antigravity endpoint itself — `agy` owns its own sign-in — so nothing here needs to change under the 2026-12-01 terms.
 
 A single-command (`/limits`) usage & quota viewer for OpenCode TUI with zero background polling, no sidebars/footers, no post-turn toasts, and zero LLM calls.
 
@@ -36,18 +36,18 @@ A single-command (`/limits`) usage & quota viewer for OpenCode TUI with zero bac
 
 > **Disabled by default, pending review.** Antigravity's Additional Terms §6 was rewritten on 2026-12-01, and Rody Davis (Staff DevRel for Antigravity, Google DeepMind) summarised the operational rules the same day: *"Some important things to callout are required for using Antigravity in other tools: Should not modify the harness or binary · Only use ACP or headless CLI -p method · Cannot use internal APIs · Cannot use account pooling."* He added: *"I am happy to work with and review any tools that use the supported methods to make sure they are compliant and we can adjust things on our side if there are still false flags."*
 >
-> The binding text is stricter than that summary, and it was tightened again after it. §6 of the Additional Terms, as published 2026-12-03: *"You must not abuse, harm, interfere with, or disrupt the Service. This includes, but is not limited to, using the Service in connection with products not provided by us. **Using third party software, tools, or services to access the Service (e.g. using OpenClaw with Antigravity OAuth) is a breach of this Agreement.** Such actions may be grounds for suspension or termination of your Antigravity and/or Gemini CLI accounts."* Read plainly, the prohibition it names is third-party access to the Service at all — token proxying being the example. Nothing here reads, stores or replays an `agy` credential, and the model is reached only through ACP or `agy -p`, which is the narrowest available interpretation. It is still an interpretation, which is why the default stays off.
+> The binding text goes further than that summary. §6 as published today prohibits (a) using entitlements or credentials (such as OAuth tokens) provided by the Antigravity service directly within third-party software outside the official Antigravity runtime, (b) modifying or bypassing the runtime, or repurposing the harness "to act as a raw model proxy for an external agent loop or inference backend", and (c) sharing, pooling or reselling individual entitlements. It then says that running the unmodified harness through supported interfaces — a third-party UI via agent client protocol, calling it as a tool or subagent from another harness, headless `agy -p`, or supported configuration such as MCP servers and plugins — "is permitted", and that a breach suspends Antigravity access with an appeal path while leaving the broader Google account alone.
 >
 > Against those four rules this plugin measures up:
 >
 > | Rule | This plugin |
 > |---|---|
-> | Do not modify the harness or binary | Launches unmodified `agy`, configures it over ACP only |
-> | Only ACP or headless `-p` | ACP sessions; quota via `agy -p /usage` |
+> | Do not modify the harness or binary | Launches unmodified `agy` with supported CLI flags only |
+> | Only ACP or headless `-p` | Headless stream-json sessions (`--input-format stream-json`) |
 > | No internal APIs | No Antigravity quota endpoint, no userinfo call, no token read |
 > | No account pooling | One local sign-in, nothing shared |
 >
-> What it does configure over ACP — denying agy's built-in tools (`src/session.ts:59`) and supplying a system prompt (`src/prompt.ts:108`) — is a supported ACP session setting, not a change to the harness. An earlier staff answer in [antigravity-cli#1701](https://github.com/google-antigravity/antigravity-cli/issues/1701) treated that shape as over the line, which is why this stays behind `OPENCODE_AGY_ENABLE=1` until the review above says otherwise.
+> The plugin launches the unmodified `agy` binary in headless stream-json mode (`--input-format stream-json --output-format stream-json`), denies agy's built-in tools through the supported `--settings` JSON (`src/session.ts:59`), and wraps the system prompt into the opening message (`src/prompt.ts:102`) — CLI flags and prompt text, not a harness change, and no credential is read or replayed. The part that stays open is the model-provider shape: OpenCode's agent loop drives and `agy` supplies model turns, which is close to what §6(b) calls a raw model proxy. An earlier staff answer in [antigravity-cli#1701](https://github.com/google-antigravity/antigravity-cli/issues/1701) called that shape over the line before the rewrite, so it stays behind `OPENCODE_AGY_ENABLE=1` until Google's review settles the reading.
 
 Antigravity Agent: the Google Antigravity CLI (`agy`) as an OpenCode model provider, built the way OpenCode's native Claude Agent provider is. `agy` only supplies the model; OpenCode keeps its own tools, permissions, history, compaction, and subagents.
 
